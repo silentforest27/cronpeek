@@ -109,6 +109,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"cronpeek: {exc}", file=sys.stderr)
         return 2
 
+    if args.count < 0:
+        print("cronpeek: count must not be negative", file=sys.stderr)
+        return 2
+
     if args.validate:
         try:
             validate_expression(args.expression)
@@ -122,10 +126,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(explain(cron))
         return 0
 
-    if args.count < 0:
-        print("cronpeek: count must not be negative", file=sys.stderr)
-        return 2
-
     try:
         after = _parse_datetime(args.from_time)
         end = _parse_datetime(args.to_time)
@@ -133,20 +133,20 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"cronpeek: {exc}", file=sys.stderr)
         return 2
 
-    if args.to_time is not None:
-        start = after if after is not None else datetime.now()
-        if end is None:
-            print("cronpeek: invalid ending time", file=sys.stderr)
-            return 2
-        try:
+    try:
+        if args.to_time is not None:
+            start = after if after is not None else datetime.now()
+            if end is None:
+                print("cronpeek: invalid ending time", file=sys.stderr)
+                return 2
             values = cron.between(start, end, inclusive=not args.exclusive)
-        except ValueError as exc:
-            print(f"cronpeek: {exc}", file=sys.stderr)
-            return 2
-    elif args.previous:
-        values = cron.previous(after, args.count)
-    else:
-        values = cron.next(after, args.count)
+        elif args.previous:
+            values = cron.previous(after, args.count)
+        else:
+            values = cron.next(after, args.count)
+    except (ValueError, TypeError) as exc:
+        print(f"cronpeek: {exc}", file=sys.stderr)
+        return 2
 
     output_format = args.output_format or "%Y-%m-%dT%H:%M:%S"
     try:
