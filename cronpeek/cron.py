@@ -100,15 +100,21 @@ class Cron:
 
         result: list[datetime] = []
         candidate = start.replace(second=0, microsecond=0)
-        if candidate <= start:
-            candidate = candidate + timedelta(minutes=1)
+        try:
+            if candidate <= start:
+                candidate = candidate + timedelta(minutes=1)
+        except (OverflowError, ValueError):
+            return result
 
         gap = 0
         while len(result) < count:
             if self._matches(candidate):
                 result.append(candidate)
                 gap = 0
-            candidate = candidate + timedelta(minutes=1)
+            try:
+                candidate = candidate + timedelta(minutes=1)
+            except (OverflowError, ValueError):
+                break
             gap += 1
             if gap > MAX_SEARCH_MINUTES:
                 break
@@ -124,15 +130,21 @@ class Cron:
 
         result: list[datetime] = []
         candidate = start.replace(second=0, microsecond=0)
-        if candidate >= start:
-            candidate = candidate - timedelta(minutes=1)
+        try:
+            if candidate >= start:
+                candidate = candidate - timedelta(minutes=1)
+        except (OverflowError, ValueError):
+            return result
 
         gap = 0
         while len(result) < count:
             if self._matches(candidate):
                 result.append(candidate)
                 gap = 0
-            candidate = candidate - timedelta(minutes=1)
+            try:
+                candidate = candidate - timedelta(minutes=1)
+            except (OverflowError, ValueError):
+                break
             gap += 1
             if gap > MAX_SEARCH_MINUTES:
                 break
@@ -149,13 +161,19 @@ class Cron:
 
         result: list[datetime] = []
         candidate = start.replace(second=0, microsecond=0)
-        if candidate < start:
-            candidate = candidate + timedelta(minutes=1)
+        try:
+            if candidate < start:
+                candidate = candidate + timedelta(minutes=1)
+        except (OverflowError, ValueError):
+            return result
         while candidate <= end:
             if self._matches(candidate):
                 if inclusive or candidate < end:
                     result.append(candidate)
-            candidate = candidate + timedelta(minutes=1)
+            try:
+                candidate = candidate + timedelta(minutes=1)
+            except (OverflowError, ValueError):
+                break
         return result
 
 

@@ -113,6 +113,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("cronpeek: count must not be negative", file=sys.stderr)
         return 2
 
+    output_format = args.output_format or "%Y-%m-%dT%H:%M:%S"
+    try:
+        datetime.now().strftime(output_format)
+    except (ValueError, TypeError) as exc:
+        print(f"cronpeek: invalid output format: {exc}", file=sys.stderr)
+        return 2
+
     if args.validate:
         try:
             validate_expression(args.expression)
@@ -144,11 +151,10 @@ def main(argv: Optional[list[str]] = None) -> int:
             values = cron.previous(after, args.count)
         else:
             values = cron.next(after, args.count)
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, OverflowError) as exc:
         print(f"cronpeek: {exc}", file=sys.stderr)
         return 2
 
-    output_format = args.output_format or "%Y-%m-%dT%H:%M:%S"
     try:
         for value in values:
             print(value.strftime(output_format))
