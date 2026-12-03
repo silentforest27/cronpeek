@@ -7,6 +7,7 @@ import sys
 from datetime import datetime
 from typing import Optional
 
+from . import __version__
 from .cron import Cron, explain, parse, validate as validate_expression
 
 
@@ -48,7 +49,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         prog="cronpeek",
         description="Parse, validate, and inspect cron expressions.",
     )
-    parser.add_argument("expression", help="cron expression to inspect")
+    parser.add_argument("expression", nargs="?", help="cron expression to inspect")
     parser.add_argument(
         "-n",
         "--count",
@@ -91,6 +92,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         action="store_true",
         help="show previous runs instead of upcoming runs",
     )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="show the cronpeek version and exit",
+    )
 
     try:
         args = parser.parse_args(argv)
@@ -102,6 +109,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             return int(code)
         except (TypeError, ValueError):
             return 1
+
+    if args.expression is None:
+        parser.error("the following arguments are required: expression")
 
     try:
         cron: Cron = parse(args.expression)

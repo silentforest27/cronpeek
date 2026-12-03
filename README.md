@@ -74,6 +74,12 @@ Custom output format:
 cronpeek "0 * * * *" --count 2 --format "%Y-%m-%d %H:%M"
 ```
 
+Show the installed version:
+
+```bash
+cronpeek --version
+```
+
 ## Library usage
 
 ```python
