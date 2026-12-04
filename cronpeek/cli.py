@@ -111,7 +111,16 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 1
 
     if args.expression is None:
-        parser.error("the following arguments are required: expression")
+        try:
+            parser.error("the following arguments are required: expression")
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                return 0
+            try:
+                return int(code)
+            except (TypeError, ValueError):
+                return 1
 
     try:
         cron: Cron = parse(args.expression)
