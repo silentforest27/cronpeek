@@ -91,6 +91,10 @@ class Cron:
         return self.matches(dt)
 
     def next(self, start: Optional[datetime] = None, count: int = 5) -> list[datetime]:
+        if not isinstance(count, int):
+            raise ValueError("count must be an integer")
+        if start is not None and not isinstance(start, datetime):
+            raise ValueError("start must be a datetime")
         if count < 0:
             raise ValueError("count must not be negative")
         if count == 0:
@@ -121,6 +125,10 @@ class Cron:
         return result
 
     def previous(self, start: Optional[datetime] = None, count: int = 5) -> list[datetime]:
+        if not isinstance(count, int):
+            raise ValueError("count must be an integer")
+        if start is not None and not isinstance(start, datetime):
+            raise ValueError("start must be a datetime")
         if count < 0:
             raise ValueError("count must not be negative")
         if count == 0:
@@ -156,6 +164,8 @@ class Cron:
         end: datetime,
         inclusive: bool = True,
     ) -> list[datetime]:
+        if not isinstance(start, datetime) or not isinstance(end, datetime):
+            raise ValueError("start and end must be datetime instances")
         if start > end:
             raise ValueError("start must not be after end")
 

@@ -14,6 +14,8 @@ from .cron import Cron, explain, parse, validate as validate_expression
 def _parse_datetime(value: Optional[str]) -> Optional[datetime]:
     if value is None:
         return None
+    if not isinstance(value, str):
+        raise ValueError(f"invalid datetime: {value!r}")
     value = value.strip()
     if not value:
         return None
@@ -30,8 +32,10 @@ def _parse_datetime(value: Optional[str]) -> Optional[datetime]:
         pass
 
     formats = (
+        "%Y-%m-%d %H:%M:%S.%f",
         "%Y-%m-%d %H:%M:%S",
         "%Y-%m-%d %H:%M",
+        "%Y-%m-%dT%H:%M:%S.%f",
         "%Y-%m-%dT%H:%M:%S",
         "%Y-%m-%dT%H:%M",
         "%Y-%m-%d",
@@ -177,7 +181,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     try:
         for value in values:
             print(value.strftime(output_format))
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:
         print(f"cronpeek: invalid output format: {exc}", file=sys.stderr)
         return 2
     return 0

@@ -309,5 +309,23 @@ class CliTests(unittest.TestCase):
         self.assertIn("minute: 0", buf.getvalue())
 
 
+class HardeningTests(unittest.TestCase):
+    def test_parse_datetime_rejects_non_string(self):
+        from cronpeek.cli import _parse_datetime
+
+        with self.assertRaises(ValueError):
+            _parse_datetime(123)
+
+    def test_next_rejects_non_datetime_start(self):
+        job = parse("* * * * *")
+        with self.assertRaises(ValueError):
+            job.next("2025-01-01T00:00:00")
+
+    def test_between_rejects_non_datetime_bounds(self):
+        job = parse("* * * * *")
+        with self.assertRaises(ValueError):
+            job.between("2025-01-01T00:00:00", datetime(2025, 1, 1, 0, 1))
+
+
 if __name__ == "__main__":
     unittest.main()
