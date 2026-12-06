@@ -326,6 +326,11 @@ class HardeningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             job.between("2025-01-01T00:00:00", datetime(2025, 1, 1, 0, 1))
 
+    def test_matches_rejects_non_datetime(self):
+        job = parse("* * * * *")
+        with self.assertRaises(ValueError):
+            job.matches("2025-01-01T00:00:00")
+
 
 if __name__ == "__main__":
     unittest.main()

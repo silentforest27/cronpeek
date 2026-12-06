@@ -66,6 +66,8 @@ class Cron:
         self.day_of_week = fields[4]
 
     def matches(self, dt: datetime) -> bool:
+        if not isinstance(dt, datetime):
+            raise ValueError("dt must be a datetime")
         if dt.minute not in self.minute.values:
             return False
         if dt.hour not in self.hour.values:
@@ -193,6 +195,8 @@ def _to_number(
     min_val: int,
     max_val: int,
 ) -> int:
+    if not isinstance(token, str):
+        raise ValueError(f"invalid value: {token!r}")
     token = token.strip()
     if names is not None and token.upper() in names:
         value = names[token.upper()]
@@ -213,6 +217,8 @@ def _parse_field(
     names: Optional[dict[str, int]] = None,
     normalize: Optional[Callable[[int], int]] = None,
 ) -> CronField:
+    if not isinstance(text, str):
+        raise ValueError("cron field must be a string")
     text = text.strip()
     if not text:
         raise ValueError("empty cron field")
