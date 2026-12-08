@@ -47,8 +47,22 @@ DAY_NAMES = {
 class CronField:
     """A parsed cron field."""
 
-    def __init__(self, values: set[int], raw: str, restricted: bool):
-        self.values = set(values)
+    def __init__(self, values, raw, restricted):
+        if isinstance(values, (set, frozenset, list, tuple)):
+            normalized_values = set()
+            for value in values:
+                if isinstance(value, bool) or not isinstance(value, int):
+                    raise ValueError("cron field values must be integers")
+                normalized_values.add(value)
+            values = normalized_values
+        else:
+            raise ValueError("cron field values must be an iterable of integers")
+        if not isinstance(raw, str):
+            raise ValueError("cron field raw text must be a string")
+        if not isinstance(restricted, bool):
+            raise ValueError("restricted must be a boolean")
+
+        self.values = values
         self.raw = raw
         self.restricted = restricted
 
@@ -57,8 +71,15 @@ class Cron:
     """A parsed cron expression."""
 
     def __init__(self, expression: str, fields: list[CronField]):
+        if not isinstance(expression, str):
+            raise ValueError("cron expression must be a string")
+        if not isinstance(fields, (list, tuple)) or len(fields) != 5:
+            raise ValueError("cron must have exactly 5 fields")
+        if not all(isinstance(field, CronField) for field in fields):
+            raise ValueError("cron fields must be CronField instances")
+
         self.expression = expression
-        self.fields = fields
+        self.fields = list(fields)
         self.minute = fields[0]
         self.hour = fields[1]
         self.day_of_month = fields[2]
@@ -93,7 +114,7 @@ class Cron:
         return self.matches(dt)
 
     def next(self, start: Optional[datetime] = None, count: int = 5) -> list[datetime]:
-        if not isinstance(count, int):
+        if isinstance(count, bool) or not isinstance(count, int):
             raise ValueError("count must be an integer")
         if start is not None and not isinstance(start, datetime):
             raise ValueError("start must be a datetime")
@@ -127,7 +148,7 @@ class Cron:
         return result
 
     def previous(self, start: Optional[datetime] = None, count: int = 5) -> list[datetime]:
-        if not isinstance(count, int):
+        if isinstance(count, bool) or not isinstance(count, int):
             raise ValueError("count must be an integer")
         if start is not None and not isinstance(start, datetime):
             raise ValueError("start must be a datetime")
@@ -170,6 +191,8 @@ class Cron:
             raise ValueError("start and end must be datetime instances")
         if start > end:
             raise ValueError("start must not be after end")
+        if (start.tzinfo is None) != (end.tzinfo is None):
+            raise ValueError("start and end must both be naive or both be aware")
 
         result: list[datetime] = []
         candidate = start.replace(second=0, microsecond=0)
@@ -197,6 +220,12 @@ def _to_number(
 ) -> int:
     if not isinstance(token, str):
         raise ValueError(f"invalid value: {token!r}")
+    if isinstance(min_val, bool) or not isinstance(min_val, int):
+        raise ValueError("minimum value must be an integer")
+    if isinstance(max_val, bool) or not isinstance(max_val, int):
+        raise ValueError("maximum value must be an integer")
+    if names is not None and not isinstance(names, dict):
+        raise ValueError("names must be a dictionary")
     token = token.strip()
     if names is not None and token.upper() in names:
         value = names[token.upper()]
@@ -219,6 +248,16 @@ def _parse_field(
 ) -> CronField:
     if not isinstance(text, str):
         raise ValueError("cron field must be a string")
+    if isinstance(min_val, bool) or not isinstance(min_val, int):
+        raise ValueError("minimum value must be an integer")
+    if isinstance(max_val, bool) or not isinstance(max_val, int):
+        raise ValueError("maximum value must be an integer")
+    if names is not None and not isinstance(names, dict):
+        raise ValueError("names must be a dictionary")
+    if normalize is not None and not callable(normalize):
+        raise ValueError("normalize must be callable")
+    if min_val > max_val:
+        raise ValueError("invalid field range")
     text = text.strip()
     if not text:
         raise ValueError("empty cron field")
@@ -306,11 +345,15 @@ def parse(expression: str) -> Cron:
 
 
 def validate(expression: str) -> bool:
+    if not isinstance(expression, str):
+        raise ValueError("cron expression must be a string")
     parse(expression)
     return True
 
 
 def explain(cron: Cron) -> str:
+    if not isinstance(cron, Cron):
+        raise ValueError("cron must be a Cron instance")
     names = ["minute", "hour", "day of month", "month", "day of week"]
     lines = [f"expression: {cron.expression}"]
     for name, field in zip(names, cron.fields):

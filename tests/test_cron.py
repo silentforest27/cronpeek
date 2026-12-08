@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 from cronpeek import parse, validate
 from cronpeek.cron import explain
@@ -321,15 +321,39 @@ class HardeningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             job.next("2025-01-01T00:00:00")
 
+    def test_previous_rejects_non_datetime_start(self):
+        job = parse("* * * * *")
+        with self.assertRaises(ValueError):
+            job.previous("2025-01-01T00:00:00")
+
     def test_between_rejects_non_datetime_bounds(self):
         job = parse("* * * * *")
         with self.assertRaises(ValueError):
             job.between("2025-01-01T00:00:00", datetime(2025, 1, 1, 0, 1))
 
+    def test_between_rejects_mixed_timezone_awareness(self):
+        job = parse("* * * * *")
+        with self.assertRaises(ValueError):
+            job.between(
+                datetime(2025, 1, 1, tzinfo=timezone.utc),
+                datetime(2025, 1, 1, 0, 1),
+            )
+
     def test_matches_rejects_non_datetime(self):
         job = parse("* * * * *")
         with self.assertRaises(ValueError):
             job.matches("2025-01-01T00:00:00")
+
+    def test_count_rejects_bool(self):
+        job = parse("* * * * *")
+        with self.assertRaises(ValueError):
+            job.next(count=True)
+        with self.assertRaises(ValueError):
+            job.previous(count=True)
+
+    def test_explain_rejects_non_cron(self):
+        with self.assertRaises(ValueError):
+            explain("0 * * * *")
 
 
 if __name__ == "__main__":
