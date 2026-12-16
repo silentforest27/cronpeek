@@ -44,6 +44,38 @@ DAY_NAMES = {
 }
 
 
+def _month_max_day(month: int) -> int:
+    """Return the last calendar day possible for a month.
+
+    February uses 29 because leap years can contain that day.  Months with
+    fewer than 31 days use their usual maximum.
+    """
+    if month == 2:
+        return 29
+    if month in (4, 6, 9, 11):
+        return 30
+    return 31
+
+
+def _has_possible_days(cron: "Cron") -> bool:
+    """Return whether the day constraints can ever match a real date.
+
+    If day-of-month is unrestricted, or day-of-week is restricted, Vixie
+    OR semantics make a match possible whenever the month set is non-empty.
+    Otherwise, at least one configured day-of-month must fit in at least one
+    configured month (February 29 is possible in leap years).
+    """
+    if not cron.day_of_month.restricted:
+        return True
+    if cron.day_of_week.restricted:
+        return True
+    return any(
+        day <= _month_max_day(month)
+        for month in cron.month.values
+        for day in cron.day_of_month.values
+    )
+
+
 class CronField:
     """A parsed cron field."""
 
@@ -57,6 +89,8 @@ class CronField:
             values = normalized_values
         else:
             raise ValueError("cron field values must be an iterable of integers")
+        if not values:
+            raise ValueError("cron field values must not be empty")
         if not isinstance(raw, str):
             raise ValueError("cron field raw text must be a string")
         if not isinstance(restricted, bool):
@@ -73,6 +107,8 @@ class Cron:
     def __init__(self, expression: str, fields: list[CronField]):
         if not isinstance(expression, str):
             raise ValueError("cron expression must be a string")
+        if not expression.strip():
+            raise ValueError("cron expression must not be empty")
         if not isinstance(fields, (list, tuple)) or len(fields) != 5:
             raise ValueError("cron must have exactly 5 fields")
         if not all(isinstance(field, CronField) for field in fields):
@@ -122,6 +158,8 @@ class Cron:
             raise ValueError("count must not be negative")
         if count == 0:
             return []
+        if not _has_possible_days(self):
+            return []
         if start is None:
             start = datetime.now()
 
@@ -155,6 +193,8 @@ class Cron:
         if count < 0:
             raise ValueError("count must not be negative")
         if count == 0:
+            return []
+        if not _has_possible_days(self):
             return []
         if start is None:
             start = datetime.now()
@@ -193,6 +233,10 @@ class Cron:
             raise ValueError("start must not be after end")
         if (start.tzinfo is None) != (end.tzinfo is None):
             raise ValueError("start and end must both be naive or both be aware")
+        if not isinstance(inclusive, bool):
+            raise ValueError("inclusive must be a boolean")
+        if not _has_possible_days(self):
+            return []
 
         result: list[datetime] = []
         candidate = start.replace(second=0, microsecond=0)
@@ -224,8 +268,17 @@ def _to_number(
         raise ValueError("minimum value must be an integer")
     if isinstance(max_val, bool) or not isinstance(max_val, int):
         raise ValueError("maximum value must be an integer")
-    if names is not None and not isinstance(names, dict):
-        raise ValueError("names must be a dictionary")
+    if min_val > max_val:
+        raise ValueError("invalid field range")
+    if names is not None:
+        if not isinstance(names, dict):
+            raise ValueError("names must be a dictionary")
+        for key, value in names.items():
+            if not isinstance(key, str):
+                raise ValueError("names must use string keys")
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError("names must map to integers")
+
     token = token.strip()
     if names is not None and token.upper() in names:
         value = names[token.upper()]
@@ -252,8 +305,14 @@ def _parse_field(
         raise ValueError("minimum value must be an integer")
     if isinstance(max_val, bool) or not isinstance(max_val, int):
         raise ValueError("maximum value must be an integer")
-    if names is not None and not isinstance(names, dict):
-        raise ValueError("names must be a dictionary")
+    if names is not None:
+        if not isinstance(names, dict):
+            raise ValueError("names must be a dictionary")
+        for key, value in names.items():
+            if not isinstance(key, str):
+                raise ValueError("names must use string keys")
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError("names must map to integers")
     if normalize is not None and not callable(normalize):
         raise ValueError("normalize must be callable")
     if min_val > max_val:
