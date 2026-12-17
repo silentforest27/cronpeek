@@ -80,15 +80,20 @@ class CronField:
     """A parsed cron field."""
 
     def __init__(self, values, raw, restricted):
-        if isinstance(values, (set, frozenset, list, tuple)):
-            normalized_values = set()
-            for value in values:
-                if isinstance(value, bool) or not isinstance(value, int):
-                    raise ValueError("cron field values must be integers")
-                normalized_values.add(value)
-            values = normalized_values
-        else:
+        if isinstance(values, (str, bytes, bytearray)):
             raise ValueError("cron field values must be an iterable of integers")
+        try:
+            value_iterator = iter(values)
+        except TypeError:
+            raise ValueError("cron field values must be an iterable of integers")
+
+        normalized_values = set()
+        for value in value_iterator:
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError("cron field values must be integers")
+            normalized_values.add(value)
+        values = normalized_values
+
         if not values:
             raise ValueError("cron field values must not be empty")
         if not isinstance(raw, str):
@@ -109,7 +114,13 @@ class Cron:
             raise ValueError("cron expression must be a string")
         if not expression.strip():
             raise ValueError("cron expression must not be empty")
-        if not isinstance(fields, (list, tuple)) or len(fields) != 5:
+        if isinstance(fields, (str, bytes, bytearray)):
+            raise ValueError("cron fields must be an iterable of CronField instances")
+        try:
+            fields = list(fields)
+        except TypeError:
+            raise ValueError("cron fields must be an iterable of CronField instances")
+        if len(fields) != 5:
             raise ValueError("cron must have exactly 5 fields")
         if not all(isinstance(field, CronField) for field in fields):
             raise ValueError("cron fields must be CronField instances")

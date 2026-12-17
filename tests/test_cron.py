@@ -355,6 +355,31 @@ class HardeningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             explain("0 * * * *")
 
+    def test_cronfield_accepts_arbitrary_iterable(self):
+        from cronpeek.cron import CronField
+
+        field = CronField((value for value in (1, 2, 3)), "1,2,3", True)
+        self.assertEqual(field.values, {1, 2, 3})
+
+    def test_cronfield_rejects_string_values(self):
+        from cronpeek.cron import CronField
+
+        with self.assertRaises(ValueError):
+            CronField("123", "123", True)
+
+    def test_cron_accepts_arbitrary_iterable_fields(self):
+        from cronpeek.cron import Cron, CronField
+
+        fields = (CronField({0}, "0", False) for _ in range(5))
+        cron = Cron("0 * * * *", fields)
+        self.assertEqual(len(cron.fields), 5)
+
+    def test_cron_rejects_non_iterable_fields(self):
+        from cronpeek.cron import Cron
+
+        with self.assertRaises(ValueError):
+            Cron("0 * * * *", 123)
+
 
 if __name__ == "__main__":
     unittest.main()
