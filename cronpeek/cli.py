@@ -165,7 +165,13 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     try:
         if args.to_time is not None:
-            start = after if after is not None else datetime.now()
+            if after is None:
+                if end is not None and end.tzinfo is not None:
+                    start = datetime.now(end.tzinfo)
+                else:
+                    start = datetime.now()
+            else:
+                start = after
             if end is None:
                 print("cronpeek: invalid ending time", file=sys.stderr)
                 return 2

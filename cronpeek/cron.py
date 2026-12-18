@@ -48,13 +48,18 @@ def _month_max_day(month: int) -> int:
     """Return the last calendar day possible for a month.
 
     February uses 29 because leap years can contain that day.  Months with
-    fewer than 31 days use their usual maximum.
+    fewer than 31 days use their usual maximum.  Unknown month values return
+    0 so callers can treat them as impossible instead of raising.
     """
+    if isinstance(month, bool) or not isinstance(month, int):
+        return 0
     if month == 2:
         return 29
     if month in (4, 6, 9, 11):
         return 30
-    return 31
+    if month in (1, 3, 5, 7, 8, 10, 12):
+        return 31
+    return 0
 
 
 def _has_possible_days(cron: "Cron") -> bool:
