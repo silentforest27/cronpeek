@@ -132,17 +132,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"cronpeek: {exc}", file=sys.stderr)
         return 2
 
-    if args.count < 0:
-        print("cronpeek: count must not be negative", file=sys.stderr)
-        return 2
-
-    output_format = args.output_format or "%Y-%m-%dT%H:%M:%S"
-    try:
-        datetime.now().strftime(output_format)
-    except (ValueError, TypeError) as exc:
-        print(f"cronpeek: invalid output format: {exc}", file=sys.stderr)
-        return 2
-
     if args.validate:
         try:
             validate_expression(args.expression)
@@ -155,6 +144,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.explain:
         print(explain(cron))
         return 0
+
+    if args.count < 0 and args.to_time is None:
+        print("cronpeek: count must not be negative", file=sys.stderr)
+        return 2
+
+    output_format = args.output_format or "%Y-%m-%dT%H:%M:%S"
+    try:
+        datetime.now().strftime(output_format)
+    except (ValueError, TypeError) as exc:
+        print(f"cronpeek: invalid output format: {exc}", file=sys.stderr)
+        return 2
 
     try:
         after = _parse_datetime(args.from_time)

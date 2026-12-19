@@ -180,7 +180,10 @@ class Cron:
             start = datetime.now()
 
         result: list[datetime] = []
-        candidate = start.replace(second=0, microsecond=0)
+        try:
+            candidate = start.replace(second=0, microsecond=0)
+        except (OverflowError, ValueError):
+            return result
         try:
             if candidate <= start:
                 candidate = candidate + timedelta(minutes=1)
@@ -216,7 +219,10 @@ class Cron:
             start = datetime.now()
 
         result: list[datetime] = []
-        candidate = start.replace(second=0, microsecond=0)
+        try:
+            candidate = start.replace(second=0, microsecond=0)
+        except (OverflowError, ValueError):
+            return result
         try:
             if candidate >= start:
                 candidate = candidate - timedelta(minutes=1)
@@ -255,7 +261,10 @@ class Cron:
             return []
 
         result: list[datetime] = []
-        candidate = start.replace(second=0, microsecond=0)
+        try:
+            candidate = start.replace(second=0, microsecond=0)
+        except (OverflowError, ValueError):
+            return result
         try:
             if candidate < start:
                 candidate = candidate + timedelta(minutes=1)
@@ -379,6 +388,10 @@ def _parse_field(
                 continue
             if normalize is not None:
                 value = normalize(value)
+                if isinstance(value, bool) or not isinstance(value, int):
+                    raise ValueError("normalized cron value must be an integer")
+                if value < min_val or value > max_val:
+                    raise ValueError(f"normalized value out of range: {value}")
             values.add(value)
 
     if not values:
