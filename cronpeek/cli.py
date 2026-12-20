@@ -170,6 +170,13 @@ def main(argv: Optional[list[str]] = None) -> int:
                     start = datetime.now(end.tzinfo)
                 else:
                     start = datetime.now()
+            elif (
+                end is not None
+                and end.tzinfo is not None
+                and args.from_time is not None
+                and args.from_time.strip().lower() == "now"
+            ):
+                start = datetime.now(end.tzinfo)
             else:
                 start = after
             if end is None:
