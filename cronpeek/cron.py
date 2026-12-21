@@ -152,9 +152,12 @@ class Cron:
         else:
             dom_match = True
 
-        # cron uses 0=Sunday..6=Saturday
+        # cron uses 0=Sunday..6=Saturday; 7 is also accepted as Sunday.
         cron_dow = (dt.weekday() + 1) % 7
-        dow_match = cron_dow in self.day_of_week.values
+        dow_match = (
+            cron_dow in self.day_of_week.values
+            or (cron_dow == 0 and 7 in self.day_of_week.values)
+        )
 
         if self.day_of_month.restricted and self.day_of_week.restricted:
             day_ok = dom_match or dow_match
