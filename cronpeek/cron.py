@@ -70,13 +70,16 @@ def _has_possible_days(cron: "Cron") -> bool:
     Otherwise, at least one configured day-of-month must fit in at least one
     configured month (February 29 is possible in leap years).
     """
-    if not cron.day_of_month.restricted:
-        return True
+    valid_months = [month for month in cron.month.values if 1 <= month <= 12]
+    if not valid_months:
+        return False
     if cron.day_of_week.restricted:
         return True
+    if not cron.day_of_month.restricted:
+        return True
     return any(
-        day <= _month_max_day(month)
-        for month in cron.month.values
+        1 <= day <= _month_max_day(month)
+        for month in valid_months
         for day in cron.day_of_month.values
     )
 
