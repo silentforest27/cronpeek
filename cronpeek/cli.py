@@ -145,7 +145,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(explain(cron))
         return 0
 
-    if args.count < 0 and args.to_time is None:
+    if args.count < 0:
         print("cronpeek: count must not be negative", file=sys.stderr)
         return 2
 
