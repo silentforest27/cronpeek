@@ -62,6 +62,11 @@ def _month_max_day(month: int) -> int:
     return 0
 
 
+def _is_int(value: object) -> bool:
+    """Return whether value is a genuine integer, excluding bools."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _has_possible_days(cron: "Cron") -> bool:
     """Return whether the day constraints can ever match a real date.
 
@@ -70,16 +75,20 @@ def _has_possible_days(cron: "Cron") -> bool:
     Otherwise, at least one configured day-of-month must fit in at least one
     configured month (February 29 is possible in leap years).
     """
-    if not any(0 <= value <= 59 for value in cron.minute.values):
+    if not any(_is_int(value) and 0 <= value <= 59 for value in cron.minute.values):
         return False
-    if not any(0 <= value <= 23 for value in cron.hour.values):
+    if not any(_is_int(value) and 0 <= value <= 23 for value in cron.hour.values):
         return False
-    if not any(0 <= value <= 7 for value in cron.day_of_week.values):
+    if not any(_is_int(value) and 0 <= value <= 7 for value in cron.day_of_week.values):
         return False
-    if not any(1 <= value <= 31 for value in cron.day_of_month.values):
+    if not any(_is_int(value) and 1 <= value <= 31 for value in cron.day_of_month.values):
         return False
 
-    valid_months = [month for month in cron.month.values if 1 <= month <= 12]
+    valid_months = [
+        month
+        for month in cron.month.values
+        if _is_int(month) and 1 <= month <= 12
+    ]
     if not valid_months:
         return False
     if cron.day_of_week.restricted:
@@ -87,7 +96,7 @@ def _has_possible_days(cron: "Cron") -> bool:
     if not cron.day_of_month.restricted:
         return True
     return any(
-        1 <= day <= _month_max_day(month)
+        _is_int(day) and 1 <= day <= _month_max_day(month)
         for month in valid_months
         for day in cron.day_of_month.values
     )
@@ -327,6 +336,8 @@ def _to_number(
             value = int(token)
         except ValueError:
             raise ValueError(f"invalid value: {token!r}")
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"invalid value: {token!r}")
     if value < min_val or value > max_val:
         raise ValueError(f"value out of range: {value}")
     return value
