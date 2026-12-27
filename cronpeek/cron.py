@@ -75,6 +75,8 @@ def _has_possible_days(cron: "Cron") -> bool:
     Otherwise, at least one configured day-of-month must fit in at least one
     configured month (February 29 is possible in leap years).
     """
+    if not isinstance(cron, Cron):
+        raise ValueError("cron must be a Cron instance")
     if not any(_is_int(value) and 0 <= value <= 59 for value in cron.minute.values):
         return False
     if not any(_is_int(value) and 0 <= value <= 23 for value in cron.hour.values):
@@ -131,6 +133,12 @@ class CronField:
         self.raw = raw
         self.restricted = restricted
 
+    def __repr__(self) -> str:
+        return f"CronField({self.values!r}, {self.raw!r}, {self.restricted!r})"
+
+    def __str__(self) -> str:
+        return self.raw
+
 
 class Cron:
     """A parsed cron expression."""
@@ -158,6 +166,12 @@ class Cron:
         self.day_of_month = fields[2]
         self.month = fields[3]
         self.day_of_week = fields[4]
+
+    def __repr__(self) -> str:
+        return f"Cron({self.expression!r})"
+
+    def __str__(self) -> str:
+        return self.expression
 
     def matches(self, dt: datetime) -> bool:
         if not isinstance(dt, datetime):
