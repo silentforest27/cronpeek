@@ -67,6 +67,18 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _parse_decimal_int(text: str) -> int:
+    """Parse a non-negative decimal integer without int()'s lenient forms."""
+    if (
+        not isinstance(text, str)
+        or not text
+        or not text.isascii()
+        or not text.isdigit()
+    ):
+        raise ValueError(f"invalid integer: {text!r}")
+    return int(text)
+
+
 def _has_possible_days(cron: "Cron") -> bool:
     """Return whether the day constraints can ever match a real date.
 
@@ -347,7 +359,7 @@ def _to_number(
         value = names[token.upper()]
     else:
         try:
-            value = int(token)
+            value = _parse_decimal_int(token)
         except ValueError:
             raise ValueError(f"invalid value: {token!r}")
     if isinstance(value, bool) or not isinstance(value, int):
@@ -400,7 +412,7 @@ def _parse_field(
             base, step_str = part.split("/", 1)
             base = base.strip()
             try:
-                step = int(step_str.strip())
+                step = _parse_decimal_int(step_str.strip())
             except ValueError:
                 raise ValueError(f"invalid step: {step_str!r}")
             if step <= 0:
