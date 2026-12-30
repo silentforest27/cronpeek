@@ -76,7 +76,10 @@ def _parse_decimal_int(text: str) -> int:
         or not text.isdigit()
     ):
         raise ValueError(f"invalid integer: {text!r}")
-    return int(text)
+    try:
+        return int(text)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid integer: {text!r}") from exc
 
 
 def _has_possible_days(cron: "Cron") -> bool:
@@ -184,6 +187,15 @@ class Cron:
 
     def __str__(self) -> str:
         return self.expression
+
+    def __contains__(self, dt: object) -> bool:
+        """Return whether dt matches this cron expression."""
+        return self.matches(dt)  # type: ignore[arg-type]
+
+    @property
+    def possible(self) -> bool:
+        """Return whether this expression can ever match a real date."""
+        return _has_possible_days(self)
 
     def matches(self, dt: datetime) -> bool:
         if not isinstance(dt, datetime):
