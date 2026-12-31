@@ -381,5 +381,44 @@ class HardeningTests(unittest.TestCase):
             Cron("0 * * * *", 123)
 
 
+class HelperTests(unittest.TestCase):
+    def test_cron_contains_datetime(self):
+        job = parse("0 * * * *")
+        self.assertIn(datetime(2025, 1, 1, 1, 0), job)
+        self.assertNotIn(datetime(2025, 1, 1, 1, 30), job)
+
+    def test_cron_possible(self):
+        self.assertTrue(parse("0 * * * *").possible)
+        self.assertFalse(parse("0 0 31 2 *").possible)
+
+    def test_cronfield_contains_and_iterate(self):
+        from cronpeek.cron import CronField
+
+        field = CronField({1, 2, 3}, "1,2,3", True)
+        self.assertIn(2, field)
+        self.assertNotIn(4, field)
+        self.assertEqual(sorted(field), [1, 2, 3])
+        self.assertEqual(len(field), 3)
+
+    def test_cronfield_equality_and_hash(self):
+        from cronpeek.cron import CronField
+
+        left = CronField({1, 2}, "1,2", True)
+        right = CronField({1, 2}, "1,2", True)
+        self.assertEqual(left, right)
+        self.assertEqual(hash(left), hash(right))
+
+    def test_cron_equality_and_hash(self):
+        left = parse("0 * * * *")
+        right = parse("0 * * * *")
+        self.assertEqual(left, right)
+        self.assertEqual(hash(left), hash(right))
+
+    def test_cron_iter_and_len(self):
+        job = parse("0 * * * *")
+        self.assertEqual(len(job), 5)
+        self.assertEqual(len(list(job)), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

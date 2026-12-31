@@ -154,6 +154,30 @@ class CronField:
     def __str__(self) -> str:
         return self.raw
 
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, CronField):
+            return NotImplemented
+        return (
+            self.values == other.values
+            and self.raw == other.raw
+            and self.restricted == other.restricted
+        )
+
+    def __hash__(self) -> int:
+        return hash((frozenset(self.values), self.raw, self.restricted))
+
+    def __contains__(self, value: object) -> bool:
+        """Return whether value is one of the field's allowed values."""
+        return value in self.values
+
+    def __iter__(self):
+        """Iterate over the field's allowed values."""
+        return iter(self.values)
+
+    def __len__(self) -> int:
+        """Return the number of allowed values in the field."""
+        return len(self.values)
+
 
 class Cron:
     """A parsed cron expression."""
@@ -187,6 +211,25 @@ class Cron:
 
     def __str__(self) -> str:
         return self.expression
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Cron):
+            return NotImplemented
+        return (
+            self.expression == other.expression
+            and self.fields == other.fields
+        )
+
+    def __hash__(self) -> int:
+        return hash(self.expression)
+
+    def __iter__(self):
+        """Iterate over the cron's five fields."""
+        return iter(self.fields)
+
+    def __len__(self) -> int:
+        """Return the number of fields in the cron expression."""
+        return len(self.fields)
 
     def __contains__(self, dt: object) -> bool:
         """Return whether dt matches this cron expression."""
