@@ -131,10 +131,13 @@ class CronField:
             raise ValueError("cron field values must be an iterable of integers")
 
         normalized_values = set()
-        for value in value_iterator:
-            if isinstance(value, bool) or not isinstance(value, int):
-                raise ValueError("cron field values must be integers")
-            normalized_values.add(value)
+        try:
+            for value in value_iterator:
+                if isinstance(value, bool) or not isinstance(value, int):
+                    raise ValueError("cron field values must be integers")
+                normalized_values.add(value)
+        except TypeError as exc:
+            raise ValueError("cron field values must be an iterable of integers") from exc
         values = normalized_values
 
         if not values:
@@ -168,11 +171,11 @@ class CronField:
 
     def __contains__(self, value: object) -> bool:
         """Return whether value is one of the field's allowed values."""
-        return value in self.values
+        return _is_int(value) and value in self.values
 
     def __iter__(self):
-        """Iterate over the field's allowed values."""
-        return iter(self.values)
+        """Iterate over the field's allowed values in ascending order."""
+        return iter(sorted(self.values))
 
     def __len__(self) -> int:
         """Return the number of allowed values in the field."""
