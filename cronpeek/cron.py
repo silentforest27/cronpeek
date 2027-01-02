@@ -152,7 +152,8 @@ class CronField:
         self.restricted = restricted
 
     def __repr__(self) -> str:
-        return f"CronField({self.values!r}, {self.raw!r}, {self.restricted!r})"
+        values = "{" + ", ".join(repr(value) for value in sorted(self.values)) + "}"
+        return f"CronField({values}, {self.raw!r}, {self.restricted!r})"
 
     def __str__(self) -> str:
         return self.raw
@@ -224,7 +225,7 @@ class Cron:
         )
 
     def __hash__(self) -> int:
-        return hash(self.expression)
+        return hash((self.expression, tuple(self.fields)))
 
     def __iter__(self):
         """Iterate over the cron's five fields."""
